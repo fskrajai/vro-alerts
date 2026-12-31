@@ -1,0 +1,52 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self'; manifest-src 'self'; worker-src 'self'; base-uri 'none'; form-action 'none'">
+<meta name="robots" content="noindex, nofollow">
+<meta name="referrer" content="no-referrer">
+<meta name="theme-color" content="#111418">
+<meta name="apple-mobile-web-app-title" content="Vro">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<title>Vro</title>
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="icon" href="icon-192.png">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<main>
+  <img src="icon-192.png" alt="" width="72" height="72">
+  <h1>Vro alerts</h1>
+
+  <section id="install" hidden>
+    <p>First put Vro on your Home Screen. iPhone allows alerts only from there.</p>
+    <ol>
+      <li>Open this page in Safari.</li>
+      <li>Tap the Share button.</li>
+      <li>Choose <b>Add to Home Screen</b>, then <b>Add</b>.</li>
+      <li>Open <b>Vro</b> from your Home Screen.</li>
+    </ol>
+  </section>
+
+  <section id="allow" hidden>
+    <p>Your PC can tell you here when Claude, Codex or Vro is finished.</p>
+    <button id="allowButton" type="button">Allow alerts</button>
+  </section>
+
+  <section id="link" hidden>
+    <p>Alerts are allowed on this iPhone. To link your PC, send this code to it and paste it in Vro under <b>Settings, Phone alerts</b>.</p>
+    <textarea id="code" readonly rows="5" aria-label="Link code"></textarea>
+    <div class="row">
+      <button id="shareButton" type="button">Send to my PC</button>
+      <button id="copyButton" type="button" class="quiet">Copy</button>
+    </div>
+    <p class="small">Already linked? Then there is nothing to do here. The alerts come by themselves.</p>
+  </section>
+
+  <p id="note" role="status"></p>
+</main>
+<script type="module" src="app.js"></script>
+</body>
+</html>

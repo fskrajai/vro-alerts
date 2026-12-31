@@ -1,4 +1,5 @@
-import { b64, raw, mine, publicKey, takeAlert } from "./secret.js?v=2";
+import { b64, raw, mine, publicKey, takeAlert, answerable, question, keepQuestion, dropQuestion, githubKey, keepGitHubKey } from "./secret.js?v=3";
+import { lock, send, taken, isGitHubKey } from "./answer.js?v=3";
 
 // The public half of the PC's key. It lets the iPhone accept alerts from that PC only. It cannot send or read anything.
 // make-phone-app.ps1 fills it in.
@@ -6,7 +7,7 @@ const PC_KEY = "BNNArB--c07S91BArhDR9bf8-SZ1UYgD9NE9JZVVnYvlgeT-3bIlAToNxezOmzDU
 
 const el = id => document.getElementById(id);
 const note = text => { el("note").textContent = text; };
-const show = id => { for (const s of ["alert", "install", "allow", "link"]) el(s).hidden = s !== id; };
+const show = id => { for (const s of ["question", "alert", "install", "allow", "link"]) el(s).hidden = s !== id; };
 
 async function code(subscription) {
   const bytes = text => new TextEncoder().encode(text), kept = await mine();
@@ -30,7 +31,11 @@ async function subscribe() {
 let shown = false;
 async function showAlert() {
   const alert = await takeAlert();
-  if (!alert || !alert.text) return;
+  const asked = answerable(alert);
+  if (asked) await keepQuestion({ ...asked, at: alert.at });
+  if (asked) return showQuestion();
+  if (!alert || !alert.text) { if (el("alert").hidden) await showQuestion(); return; } // A tap reports twice. The second time must not replace what it opened.
+  el("waiting").hidden = !await question();
   const id = /^session_[A-Za-z0-9]{10,60}$/.test(alert.open || "") ? alert.open : "";
   el("alertText").textContent = alert.text;
   el("toClaude").hidden = !id;
@@ -42,6 +47,78 @@ async function showAlert() {
   note("");
   shown = true;
   show("alert");
+}
+
+// The question that was tapped last, whole and with its choices. Nothing in it is ever read as HTML.
+let current = null, busy = false;
+const make = (kind, words, ...classes) => { const e = document.createElement(kind); e.textContent = words; e.classList.add(...classes); return e; };
+async function showQuestion() {
+  const kept = await question();
+  if (!kept || !answerable(kept)) return;
+  if (current && current.reply.id === kept.reply.id) { shown = true; return show("question"); } // Keeps what was chosen or typed already.
+  current = kept; busy = false;
+  el("who").replaceChildren("Claude asks", ...(kept.chat ? [", in the chat ", make("bdi", kept.chat)] : []), ":");
+  el("asks").replaceChildren(...kept.asks.map((ask, i) => {
+    const box = document.createElement("fieldset"), own = document.createElement("textarea");
+    box.append(make("legend", ask.q));
+    if (ask.c) {
+      const before = document.createElement("div"); before.className = "before";
+      before.append(make("b", ask.c.startsWith("\u2026") ? "Before the question. There is more above this on your PC:" : "With the question:"), make("p", ask.c));
+      box.prepend(before);
+    }
+    ask.o.forEach((words, n) => {
+      const line = document.createElement("label"), pick = document.createElement("input"), all = make("span", words);
+      pick.type = ask.m ? "checkbox" : "radio"; pick.name = "ask" + i; pick.value = n;
+      if (ask.d && ask.d[n]) all.append(make("small", ask.d[n]));
+      // One answer to a question: a choice or own words, never both.
+      pick.addEventListener("change", () => { if (!ask.m) own.value = ""; });
+      line.append(pick, all); box.append(line);
+    });
+    own.maxLength = 600; own.rows = 2; own.className = "own";
+    own.placeholder = !ask.o.length ? "Your answer" : ask.m ? "Anything to add" : "Or write something else"; own.setAttribute("aria-label", own.placeholder);
+    own.addEventListener("input", () => { if (!ask.m && own.value.trim()) box.querySelectorAll("input").forEach(pick => { pick.checked = false; }); });
+    box.append(own);
+    return box;
+  }));
+  el("sendButton").disabled = false; el("asks").hidden = el("sendButton").hidden = el("who").hidden = false;
+  el("githubBox").hidden = !!await githubKey();
+  note("");
+  shown = true;
+  show("question");
+}
+const answers = () => [...el("asks").children].map(box => ({ p: [...box.querySelectorAll("input:checked")].map(i => Number(i.value)), t: box.querySelector("textarea").value.trim() }));
+
+async function sendAnswer() {
+  const given = answers(), asked = current;
+  if (!asked || busy) return;
+  if (given.some(a => !a.p.length && !a.t)) return note(given.length > 1 ? "Answer every question first." : "Choose or write an answer first.");
+  // Nobody who asks for it in a question should get it.
+  if (given.some(a => /github_pat_|gh[pousr]_\w|[A-Za-z0-9_]{36}/i.test(a.t))) return note("That looks like a key. Claude never needs it, so it was not sent.");
+  busy = true; el("sendButton").disabled = true;
+  const mineStill = () => current === asked; // Another question may have been tapped in the meantime.
+  const again = words => { if (mineStill()) { busy = false; el("sendButton").disabled = false; note(words); } };
+  const typed = el("githubBox").hidden ? "" : el("githubKey").value.trim(), kept = await githubKey();
+  if (!kept) el("githubBox").hidden = false;
+  if (typed ? !isGitHubKey(typed) : !kept) return again("Paste the GitHub key for your answers first. It starts with github_pat_.");
+  const key = typed || kept;
+  note("Sending\u2026");
+  let result, content;
+  try { content = await lock(given, asked.reply); result = await send(content, asked.reply, key); } catch (error) { result = error instanceof RangeError ? "long" : "offline"; }
+  if (result === "sent" || result === "again") {
+    await keepGitHubKey(key); await dropQuestion(asked.reply.id);
+    if (typed) { el("githubKey").value = ""; el("githubBox").hidden = true; }
+    if (mineStill()) { el("asks").replaceChildren(); el("asks").hidden = el("sendButton").hidden = el("who").hidden = true; note(result === "again" ? "This question already has an answer. An earlier try may have arrived." : "Sent. Waiting for your PC\u2026"); }
+    if (result === "again") return;
+    const there = await taken(content, asked.reply, key);
+    if (mineStill()) note(there ? "Your PC has your answer." : "Sent, but your PC has not confirmed it. It may be off, or the question is settled already.");
+    return;
+  }
+  if (result === "signedout" && !typed) await keepGitHubKey(null);
+  if (result === "signedout" || result === "key") {
+    if (mineStill()) el("githubBox").hidden = false;
+    return again("GitHub did not accept the key just now. Try again, or paste one that may read and write the contents of " + asked.reply.repo + ".");
+  }
+  again(result === "long" ? "That is too long. Shorten it a little." : result === "offline" ? "No reply from GitHub. Your answer may have arrived anyway. Try again to find out." : "That did not work. Try again in a moment.");
 }
 
 async function start() {
@@ -65,6 +142,9 @@ el("allowButton").addEventListener("click", () => {
     note("Without permission there are no alerts. You can change it in the iPhone's Settings, Notifications, Vro.");
   }).catch(failed);
 });
+el("sendButton").addEventListener("click", () => sendAnswer().catch(error => { busy = false; el("sendButton").disabled = false; failed(error); }));
+el("waitingButton").addEventListener("click", () => showQuestion().catch(failed));
+el("asks").addEventListener("change", () => note(""));
 el("shareButton").addEventListener("click", () => {
   if (!navigator.share) return note("Use Copy instead.");
   navigator.share({ text: el("code").value }).catch(error => { if (error.name !== "AbortError") failed(error); });

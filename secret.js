@@ -20,15 +20,42 @@ function box(mode, work) {
     };
   });
 }
+// Reads and replaces in one step, so nothing that is stored in between gets lost. Returns what was there.
+function change(name, turn) {
+  let before;
+  return box("readwrite", keys => {
+    const request = keys.get(name);
+    request.onsuccess = () => { before = request.result; keys.put(turn(before), name); };
+    return request;
+  }).then(() => before);
+}
 export const load = () => box("readonly", keys => keys.get("phone"));
 export const save = value => box("readwrite", keys => keys.put(value, "phone"));
 
 // The alert that was tapped, until the page has shown it.
 export const keepAlert = value => box("readwrite", keys => keys.put(value, "alert"));
-export async function takeAlert() {
-  const alert = await box("readonly", keys => keys.get("alert"));
-  if (alert) await box("readwrite", keys => keys.delete("alert"));
-  return alert;
+export const takeAlert = () => change("alert", () => null);
+
+// A question stays until it is answered or twelve hours old. After that its key opens nothing on the PC any more.
+const LASTS = 12 * 3600 * 1000;
+const open = list => (list || []).filter(q => Date.now() - q.at < LASTS);
+export const keepQuestion = value => change("questions", list => [value, ...open(list).filter(q => q.reply.id !== value.reply.id)].slice(0, 5));
+export const dropQuestion = id => change("questions", list => open(list).filter(q => q.reply.id !== id));
+// The one that was tapped last.
+export const question = async () => open(await change("questions", open))[0] || null;
+
+// The GitHub key for the letter box. It never leaves this iPhone except to GitHub.
+export const githubKey = () => box("readonly", keys => keys.get("github"));
+export const keepGitHubKey = value => box("readwrite", keys => value ? keys.put(value, "github") : keys.delete("github"));
+
+// What an alert may hold for an answer. Anything odd counts as no question.
+export function answerable(alert) {
+  const { reply, asks } = alert || {};
+  const good = reply && /^[A-Za-z0-9_-]{22}$/.test(reply.id) && /^[A-Za-z0-9_-]{43}$/.test(reply.key) && /^[A-Za-z0-9-]{1,39}\/[A-Za-z0-9_-]{1,80}$/.test(reply.repo)
+    && Array.isArray(asks) && asks.length >= 1 && asks.length <= 4
+    && asks.every(a => a && typeof a.q === "string" && Array.isArray(a.o) && a.o.length <= 6 && a.o.every(o => typeof o === "string")
+      && (a.d == null || Array.isArray(a.d) && a.d.length === a.o.length && a.d.every(d => typeof d === "string")));
+  return good ? { reply: { id: reply.id, key: reply.key, repo: reply.repo }, chat: String(alert.chat || ""), asks: asks.map(a => ({ q: a.q, c: String(a.c || ""), o: a.o, d: a.d || null, m: a.m === true })) } : null;
 }
 
 export async function mine() {

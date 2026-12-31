@@ -3,9 +3,10 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self'; manifest-src 'self'; worker-src 'self'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self'; manifest-src 'self'; worker-src 'self'; connect-src https://api.github.com; base-uri 'none'; form-action 'none'">
 <meta name="robots" content="noindex, nofollow">
 <meta name="referrer" content="no-referrer">
+<meta name="format-detection" content="telephone=no, email=no, address=no, date=no">
 <meta name="theme-color" content="#111418">
 <meta name="apple-mobile-web-app-title" content="Vro">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -13,12 +14,22 @@
 <link rel="manifest" href="manifest.json">
 <link rel="apple-touch-icon" href="icon-180.png">
 <link rel="icon" href="icon-192.png">
-<link rel="stylesheet" href="style.css?v=2">
+<link rel="stylesheet" href="style.css?v=3">
 </head>
 <body>
 <main>
   <img src="icon-192.png" alt="" width="72" height="72">
   <h1>Vro alerts</h1>
+
+  <section id="question" hidden>
+    <p id="who" class="small"></p>
+    <div id="asks"></div>
+    <div id="githubBox" hidden>
+      <p class="small"><b>Only the first time:</b> paste the GitHub key for your answers. It stays on this iPhone.</p>
+      <input id="githubKey" type="password" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="github_pat_…" aria-label="GitHub key">
+    </div>
+    <button id="sendButton" type="button">Send to Claude</button>
+  </section>
 
   <section id="alert" hidden>
     <p id="alertText"></p>
@@ -26,7 +37,8 @@
       <a id="answer" class="button" target="_blank" rel="noopener">Answer in Claude</a>
       <p class="small">Opens this chat in the Claude app. If a web page opens instead, go back and <a id="answerApp">try it this way</a>.</p>
     </div>
-    <p id="toPC" class="small">Answer on your PC. To answer here as well, turn on Remote Control for this chat in Claude on your PC.</p>
+    <p id="waiting" hidden><button id="waitingButton" type="button" class="quiet">Another question is waiting</button></p>
+    <p id="toPC" class="small">This one can only be answered on your PC.</p>
   </section>
 
   <section id="install" hidden>
@@ -56,6 +68,6 @@
 
   <p id="note" role="status"></p>
 </main>
-<script type="module" src="app.js?v=2"></script>
+<script type="module" src="app.js?v=3"></script>
 </body>
 </html>

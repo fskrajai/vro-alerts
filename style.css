@@ -15,6 +15,21 @@ a.button { display: flex; align-items: center; justify-content: center; border-r
 button.quiet { background: #252b32; color: #e2e7ed; }
 .row { display: flex; flex-wrap: wrap; gap: 10px; margin-bottom: 20px; }
 textarea { width: 100%; margin-bottom: 12px; padding: 12px; border: 1px solid #475663; border-radius: 11px; background: #1b2026; color: #a7c4bb; font: 13px/1.4 ui-monospace, Consolas, monospace; resize: none; word-break: break-all; }
+fieldset { border: 0; margin: 0 0 22px; padding: 0; min-width: 0; }
+legend { padding: 0; margin-bottom: 12px; font-size: 19px; overflow-wrap: anywhere; white-space: pre-line; }
+label { display: flex; align-items: center; gap: 12px; min-height: 52px; margin-bottom: 8px; padding: 10px 14px; border: 1px solid #475663; border-radius: 13px; background: #1b2026; overflow-wrap: anywhere; }
+label span { min-width: 0; }
+label small { display: block; margin-top: 2px; font-size: 14px; line-height: 1.4; color: #a3afbb; white-space: pre-line; }
+.before p { margin: 4px 0 0; }
+.before b { font-weight: 600; }
+bdi { color: #e2e7ed; font-weight: 600; }
+.before { margin: 0 0 16px; padding: 2px 0 2px 14px; border-left: 3px solid #475663; font-size: 14px; color: #a3afbb; overflow-wrap: anywhere; }
+label:has(input:checked) { border-color: #89e5b9; background: #17251f; }
+label input { flex: none; width: 20px; height: 20px; margin: 0; accent-color: #89e5b9; }
+textarea.own, #githubKey { font: inherit; color: #e2e7ed; word-break: normal; }
+#githubKey { width: 100%; min-height: 50px; margin-bottom: 14px; padding: 0 12px; border: 1px solid #475663; border-radius: 11px; background: #1b2026; }
+#sendButton { width: 100%; margin-bottom: 16px; }
+button:disabled { opacity: .5; }
 .small { font-size: 14px; color: #a3afbb; }
 #note { color: #ffd49a; }
 #note:empty { display: none; }

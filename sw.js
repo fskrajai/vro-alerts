@@ -1,5 +1,5 @@
-// Runs when an alert arrives, also while the app is closed. Nothing is stored or sent on.
-import { read, keepAlert } from "./secret.js?v=2";
+// Runs when an alert arrives, also while the app is closed. Nothing is sent on. A question waits inside its notification, with the key for its answer, until it is tapped.
+import { read, keepAlert, answerable } from "./secret.js?v=3";
 
 self.addEventListener("install", () => self.skipWaiting());
 self.addEventListener("activate", event => event.waitUntil(self.clients.claim()));
@@ -12,7 +12,7 @@ self.addEventListener("push", event => {
     // Something has to be shown for every push, or iPhone stops them. What cannot be opened is never shown itself.
     let alert = { title: "Vro", body: "An alert came that this iPhone cannot read. Open Vro here and link your PC again." };
     try { alert = await read(event.data.arrayBuffer()); } catch (error) { /* Keeps the words above. */ }
-    await self.registration.showNotification(String(alert.title), { body: String(alert.body), icon: "icon-192.png", data: { text: String(alert.body), open: chat(alert.open) } });
+    await self.registration.showNotification(String(alert.title), { body: String(alert.body), icon: "icon-192.png", data: { text: String(alert.body), open: chat(alert.open), at: Date.now(), ...answerable(alert) } });
   })());
 });
 

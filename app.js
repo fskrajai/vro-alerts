@@ -1,10 +1,11 @@
-import { b64, raw, mine, publicKey, takeAlert, answerable, question, keepQuestion, dropQuestion, githubKey, keepGitHubKey } from "./secret.js?v=5";
-import { lock, send, taken, isGitHubKey } from "./answer.js?v=5";
+import { b64, raw, mine, publicKey, takeAlert, answerable, question, keepQuestion, dropQuestion, githubKey, keepGitHubKey } from "./secret.js?v=6";
+import { lock, send, taken, isGitHubKey } from "./answer.js?v=6";
 
 // The public half of the PC's key. It lets the iPhone accept alerts from that PC only. It cannot send or read anything.
 // make-phone-app.ps1 fills it in.
 const PC_KEY = "BNNArB--c07S91BArhDR9bf8-SZ1UYgD9NE9JZVVnYvlgeT-3bIlAToNxezOmzDUnoMmT99Y2FKBfrNq0gPvfT8";
 
+const PAGE = 6; // The same number as in sw.js.
 const el = id => document.getElementById(id);
 const note = text => { el("note").textContent = text; };
 const show = id => { for (const s of ["question", "alert", "install", "allow", "link"]) el(s).hidden = s !== id; };
@@ -26,6 +27,22 @@ async function subscribe() {
   subscription = subscription || await worker.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: raw(PC_KEY) });
   el("code").value = await code(subscription);
   if (!shown) show("link");
+}
+
+// Says at the bottom whether this iPhone is ready for questions.
+async function showVersion(registration) {
+  const worker = async () => {
+    const active = (await navigator.serviceWorker.ready).active, line = new MessageChannel();
+    return new Promise(done => { line.port1.onmessage = event => done(event.data); setTimeout(done, 1500, 0); active.postMessage("version", [line.port2]); });
+  };
+  const key = await githubKey() ? "GitHub key saved" : "no GitHub key yet";
+  for (let round = 0; round < 5; round++) {
+    if (await worker() === PAGE) { el("version").textContent = `Version ${PAGE}, ready for questions, ${key}.`; return; }
+    el("version").textContent = "Updating\u2026 Keep Vro open for a moment.";
+    await registration.update().catch(() => {});
+    await new Promise(done => setTimeout(done, 1500));
+  }
+  el("version").textContent = "Vro could not update. Close it, open it again and wait a moment.";
 }
 
 let shown = false;
@@ -120,7 +137,8 @@ async function start() {
   if (!("serviceWorker" in navigator) || !("PushManager" in window) || !("Notification" in window)) {
     return note("This iPhone is too old for alerts. It needs iOS 16.4 or later. Look in Settings, General, Software Update.");
   }
-  await navigator.serviceWorker.register("sw.js", { type: "module", updateViaCache: "none" });
+  const registration = await navigator.serviceWorker.register("sw.js", { type: "module", updateViaCache: "none" });
+  showVersion(registration).catch(() => {});
   if (Notification.permission === "granted") return subscribe();
   if (!shown) show("allow");
   if (Notification.permission === "denied") note("Alerts are turned off. Turn them on in the iPhone's Settings, Notifications, Vro. Then open this again.");
@@ -136,6 +154,10 @@ el("allowButton").addEventListener("click", () => {
   }).catch(failed);
 });
 el("sendButton").addEventListener("click", () => sendAnswer().catch(error => { busy = false; el("sendButton").disabled = false; failed(error); }));
+el("pasteButton").addEventListener("click", () => {
+  navigator.clipboard.readText().then(text => { el("githubKey").value = text.trim(); note(isGitHubKey(text.trim()) ? "Key pasted." : "What you copied is not the GitHub key. It starts with github_pat_."); },
+    () => { el("githubKey").focus(); note("Hold your finger in the box and choose Paste."); });
+});
 el("waitingButton").addEventListener("click", () => showQuestion().catch(failed));
 el("asks").addEventListener("change", () => note(""));
 el("shareButton").addEventListener("click", () => {

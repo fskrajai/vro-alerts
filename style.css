@@ -29,6 +29,8 @@ label input { flex: none; width: 20px; height: 20px; margin: 0; accent-color: #8
 textarea.own, #githubKey { font: inherit; color: #e2e7ed; word-break: normal; }
 #githubKey { width: 100%; min-height: 50px; margin-bottom: 14px; padding: 0 12px; border: 1px solid #475663; border-radius: 11px; background: #1b2026; }
 #sendButton { width: 100%; margin-bottom: 16px; }
+#pasteButton { width: 100%; margin-bottom: 14px; }
+#version { margin-top: 24px; }
 button:disabled { opacity: .5; }
 .small { font-size: 14px; color: #a3afbb; }
 #note { color: #ffd49a; }

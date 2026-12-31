@@ -1,8 +1,11 @@
 // Runs when an alert arrives, also while the app is closed. Nothing is sent on. A question waits inside its notification, with the key for its answer, until it is tapped.
-import { read, keepAlert, answerable } from "./secret.js?v=5";
+import { read, keepAlert, answerable } from "./secret.js?v=6";
 
 self.addEventListener("install", () => self.skipWaiting());
 self.addEventListener("activate", event => event.waitUntil(self.clients.claim()));
+
+// The page asks which version receives the alerts. An old one stays until Vro is opened on the iPhone.
+self.addEventListener("message", event => { if (event.data === "version" && event.ports[0]) event.ports[0].postMessage(6); });
 
 self.addEventListener("push", event => {
   event.waitUntil((async () => {

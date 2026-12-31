@@ -1,5 +1,5 @@
-import { b64, raw, mine, publicKey, takeAlert, answerable, question, keepQuestion, dropQuestion, githubKey, keepGitHubKey } from "./secret.js?v=4";
-import { lock, send, taken, isGitHubKey } from "./answer.js?v=4";
+import { b64, raw, mine, publicKey, takeAlert, answerable, question, keepQuestion, dropQuestion, githubKey, keepGitHubKey } from "./secret.js?v=5";
+import { lock, send, taken, isGitHubKey } from "./answer.js?v=5";
 
 // The public half of the PC's key. It lets the iPhone accept alerts from that PC only. It cannot send or read anything.
 // make-phone-app.ps1 fills it in.
@@ -36,14 +36,7 @@ async function showAlert() {
   if (asked) return showQuestion();
   if (!alert || !alert.text) { if (el("alert").hidden) await showQuestion(); return; } // A tap reports twice. The second time must not replace what it opened.
   el("waiting").hidden = !await question();
-  const id = /^session_[A-Za-z0-9]{10,60}$/.test(alert.open || "") ? alert.open : "";
   el("alertText").textContent = alert.text;
-  el("toClaude").hidden = !id;
-  el("toPC").hidden = !!id;
-  if (id) {
-    el("answer").href = "https://claude.ai/code/" + id;
-    el("answerApp").href = "claude://claude.ai/code/" + id;
-  }
   note("");
   shown = true;
   show("alert");

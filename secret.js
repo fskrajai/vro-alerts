@@ -23,6 +23,14 @@ function box(mode, work) {
 export const load = () => box("readonly", keys => keys.get("phone"));
 export const save = value => box("readwrite", keys => keys.put(value, "phone"));
 
+// The alert that was tapped, until the page has shown it.
+export const keepAlert = value => box("readwrite", keys => keys.put(value, "alert"));
+export async function takeAlert() {
+  const alert = await box("readonly", keys => keys.get("alert"));
+  if (alert) await box("readwrite", keys => keys.delete("alert"));
+  return alert;
+}
+
 export async function mine() {
   let kept = await load();
   if (!kept) {

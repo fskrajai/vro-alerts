@@ -13,12 +13,21 @@
 <link rel="manifest" href="manifest.json">
 <link rel="apple-touch-icon" href="icon-180.png">
 <link rel="icon" href="icon-192.png">
-<link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="style.css?v=2">
 </head>
 <body>
 <main>
   <img src="icon-192.png" alt="" width="72" height="72">
   <h1>Vro alerts</h1>
+
+  <section id="alert" hidden>
+    <p id="alertText"></p>
+    <div id="toClaude">
+      <a id="answer" class="button" target="_blank" rel="noopener">Answer in Claude</a>
+      <p class="small">Opens this chat in the Claude app. If a web page opens instead, go back and <a id="answerApp">try it this way</a>.</p>
+    </div>
+    <p id="toPC" class="small">Answer on your PC. To answer here as well, turn on Remote Control for this chat in Claude on your PC.</p>
+  </section>
 
   <section id="install" hidden>
     <p>First put Vro on your Home Screen. iPhone allows alerts only from there.</p>
@@ -47,6 +56,6 @@
 
   <p id="note" role="status"></p>
 </main>
-<script type="module" src="app.js"></script>
+<script type="module" src="app.js?v=2"></script>
 </body>
 </html>

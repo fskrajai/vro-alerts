@@ -1,4 +1,4 @@
-import { b64, raw, mine, publicKey } from "./secret.js";
+import { b64, raw, mine, publicKey, takeAlert } from "./secret.js?v=2";
 
 // The public half of the PC's key. It lets the iPhone accept alerts from that PC only. It cannot send or read anything.
 // make-phone-app.ps1 fills it in.
@@ -6,7 +6,7 @@ const PC_KEY = "BNNArB--c07S91BArhDR9bf8-SZ1UYgD9NE9JZVVnYvlgeT-3bIlAToNxezOmzDU
 
 const el = id => document.getElementById(id);
 const note = text => { el("note").textContent = text; };
-const show = id => { for (const s of ["install", "allow", "link"]) el(s).hidden = s !== id; };
+const show = id => { for (const s of ["alert", "install", "allow", "link"]) el(s).hidden = s !== id; };
 
 async function code(subscription) {
   const bytes = text => new TextEncoder().encode(text), kept = await mine();
@@ -24,7 +24,24 @@ async function subscribe() {
   }
   subscription = subscription || await worker.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: raw(PC_KEY) });
   el("code").value = await code(subscription);
-  show("link");
+  if (!shown) show("link");
+}
+
+let shown = false;
+async function showAlert() {
+  const alert = await takeAlert();
+  if (!alert || !alert.text) return;
+  const id = /^session_[A-Za-z0-9]{10,60}$/.test(alert.open || "") ? alert.open : "";
+  el("alertText").textContent = alert.text;
+  el("toClaude").hidden = !id;
+  el("toPC").hidden = !!id;
+  if (id) {
+    el("answer").href = "https://claude.ai/code/" + id;
+    el("answerApp").href = "claude://claude.ai/code/" + id;
+  }
+  note("");
+  shown = true;
+  show("alert");
 }
 
 async function start() {
@@ -33,9 +50,9 @@ async function start() {
   if (!("serviceWorker" in navigator) || !("PushManager" in window) || !("Notification" in window)) {
     return note("This iPhone is too old for alerts. It needs iOS 16.4 or later. Look in Settings, General, Software Update.");
   }
-  await navigator.serviceWorker.register("sw.js", { type: "module" });
+  await navigator.serviceWorker.register("sw.js", { type: "module", updateViaCache: "none" });
   if (Notification.permission === "granted") return subscribe();
-  show("allow");
+  if (!shown) show("allow");
   if (Notification.permission === "denied") note("Alerts are turned off. Turn them on in the iPhone's Settings, Notifications, Vro. Then open this again.");
 }
 
@@ -56,4 +73,7 @@ el("copyButton").addEventListener("click", () => {
   navigator.clipboard.writeText(el("code").value).then(() => note("Copied."), () => { el("code").select(); note("Hold your finger on the code to copy it."); });
 });
 
-start().catch(failed);
+// The page may be opened by the tap, or be open already.
+navigator.serviceWorker && navigator.serviceWorker.addEventListener && navigator.serviceWorker.addEventListener("message", () => showAlert().catch(failed));
+document.addEventListener("visibilitychange", () => { if (!document.hidden) showAlert().catch(failed); });
+showAlert().catch(() => {}).then(start).catch(failed);

@@ -19,7 +19,7 @@ export async function lock(answers, reply) {
   const sealed = new Uint8Array(await crypto.subtle.encrypt({ name: "AES-GCM", iv, additionalData: about("answer", reply) }, await keyOf(reply, "encrypt"), plain));
   const whole = new Uint8Array(13 + sealed.length);
   whole[0] = 1; whole.set(iv, 1); whole.set(sealed, 13);
-  return btoa(String.fromCharCode(...whole));
+  return btoa(btoa(String.fromCharCode(...whole))); // Text inside: GitHub changes small files of bytes. The outer one is how GitHub takes any file.
 }
 
 function call(method, reply, githubKey, body) {
@@ -52,7 +52,7 @@ export async function taken(content, reply, githubKey, seconds = 40) {
   for (let waited = 0; waited < seconds; waited += 2) {
     await rest(2000);
     try {
-      const data = bytes((await (await call("GET", reply, githubKey)).json()).content);
+      const data = bytes(new TextDecoder().decode(bytes((await (await call("GET", reply, githubKey)).json()).content)));
       if (data[0] !== 2) continue;
       const said = await crypto.subtle.decrypt({ name: "AES-GCM", iv: data.slice(1, 13), additionalData: about("taken", reply, "|" + print) }, await keyOf(reply, "decrypt"), data.slice(13));
       if (new TextDecoder().decode(said) === "taken") return true;

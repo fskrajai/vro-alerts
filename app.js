@@ -1,5 +1,5 @@
-import { b64, raw, mine, publicKey, takeAlert, answerable, question, keepQuestion, dropQuestion, githubKey, keepGitHubKey } from "./secret.js?v=3";
-import { lock, send, taken, isGitHubKey } from "./answer.js?v=3";
+import { b64, raw, mine, publicKey, takeAlert, answerable, question, keepQuestion, dropQuestion, githubKey, keepGitHubKey } from "./secret.js?v=4";
+import { lock, send, taken, isGitHubKey } from "./answer.js?v=4";
 
 // The public half of the PC's key. It lets the iPhone accept alerts from that PC only. It cannot send or read anything.
 // make-phone-app.ps1 fills it in.

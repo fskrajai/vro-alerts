@@ -1,5 +1,5 @@
 // Runs when an alert arrives, also while the app is closed. Nothing is sent on. A question waits inside its notification, with the key for its answer, until it is tapped.
-import { read, keepAlert, answerable } from "./secret.js?v=3";
+import { read, keepAlert, answerable } from "./secret.js?v=4";
 
 self.addEventListener("install", () => self.skipWaiting());
 self.addEventListener("activate", event => event.waitUntil(self.clients.claim()));

@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self'; manifest-src 'self'; worker-src 'self'; connect-src https://api.github.com; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self'; manifest-src 'self'; worker-src 'self'; connect-src https://api.github.com; media-src blob:; base-uri 'none'; form-action 'none'">
 <meta name="robots" content="noindex, nofollow">
 <meta name="referrer" content="no-referrer">
 <meta name="format-detection" content="telephone=no, email=no, address=no, date=no">
@@ -14,22 +14,29 @@
 <link rel="manifest" href="manifest.json">
 <link rel="apple-touch-icon" href="icon-180.png">
 <link rel="icon" href="icon-192.png">
-<link rel="stylesheet" href="style.css?v=6">
+<link rel="stylesheet" href="style.css?v=7">
 </head>
 <body>
 <main>
   <img src="icon-192.png" alt="" width="72" height="72">
-  <h1>Vro alerts</h1>
+  <h1>Vro</h1>
 
   <section id="question" hidden>
+    <div id="log" aria-live="polite"></div>
     <p id="who" class="small"></p>
     <div id="asks"></div>
+    <div id="voice" hidden>
+      <button id="recordButton" type="button" class="quiet">Record a voice clip</button>
+      <audio id="clip" controls hidden></audio>
+      <button id="dropButton" type="button" class="quiet" hidden>Delete the clip</button>
+    </div>
     <div id="githubBox" hidden>
       <p class="small"><b>Only the first time:</b> paste the GitHub key for your answers. It stays on this iPhone.</p>
       <input id="githubKey" type="password" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="github_pat_…" aria-label="GitHub key">
       <button id="pasteButton" type="button" class="quiet">Paste the key</button>
     </div>
     <button id="sendButton" type="button">Send to Claude</button>
+    <p id="more" hidden><button id="moreButton" type="button" class="quiet"></button></p>
   </section>
 
   <section id="alert" hidden>
@@ -66,6 +73,6 @@
   <p id="note" role="status"></p>
   <p id="version" class="small"></p>
 </main>
-<script type="module" src="app.js?v=6"></script>
+<script type="module" src="app.js?v=7"></script>
 </body>
 </html>

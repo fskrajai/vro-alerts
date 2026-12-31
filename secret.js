@@ -39,8 +39,20 @@ export const takeAlert = () => change("alert", () => null);
 // A question stays until it is answered or twelve hours old. After that its key opens nothing on the PC any more.
 const LASTS = 12 * 3600 * 1000;
 const open = list => (list || []).filter(q => Date.now() - q.at < LASTS);
-export const keepQuestion = value => change("questions", list => [value, ...open(list).filter(q => q.reply.id !== value.reply.id)].slice(0, 5));
-export const dropQuestion = id => change("questions", list => open(list).filter(q => q.reply.id !== id));
+// first: the one to show now. Otherwise it waits behind the one that is on the screen.
+export async function keepQuestion(value, first = true) {
+  if ((await box("readonly", keys => keys.get("answered")) || []).includes(value.reply.id)) return false; // Its alert was tapped once more.
+  await change("questions", list => { const old = open(list).find(q => q.reply.id === value.reply.id), rest = open(list).filter(q => q !== old); value = { ...old, ...value }; return (first ? [value, ...rest] : [...rest.slice(0, 1), value, ...rest.slice(1)]).slice(0, 5); });
+  return true;
+}
+// What happened to it: sent, the mark of the clip that is on its way, and sha, the version that a new answer has to replace.
+export const noteQuestion = (id, more) => change("questions", list => open(list).map(q => q.reply.id === id ? { ...q, ...more } : q));
+export async function dropQuestion(id) {
+  await change("answered", list => [id, ...(list || [])].slice(0, 30));
+  await change("questions", list => open(list).filter(q => q.reply.id !== id));
+}
+export const questions = async () => open(await box("readonly", keys => keys.get("questions")));
+export const waiting = async () => (await questions()).length;
 // The one that was tapped last.
 export const question = async () => open(await change("questions", open))[0] || null;
 
@@ -51,11 +63,11 @@ export const keepGitHubKey = value => box("readwrite", keys => value ? keys.put(
 // What an alert may hold for an answer. Anything odd counts as no question.
 export function answerable(alert) {
   const { reply, asks } = alert || {};
-  const good = reply && /^[A-Za-z0-9_-]{22}$/.test(reply.id) && /^[A-Za-z0-9_-]{43}$/.test(reply.key) && /^[A-Za-z0-9-]{1,39}\/[A-Za-z0-9_-]{1,80}$/.test(reply.repo)
+  const good = reply && /^[A-Za-z0-9_-]{22}$/.test(reply.id) && /^[A-Za-z0-9_-]{43}$/.test(reply.key) && /^[A-Za-z0-9-]{1,39}\/[A-Za-z0-9_-]{1,80}$/.test(reply.repo) && (reply.read == null || /^[A-Za-z0-9_-]{22}$/.test(reply.read))
     && Array.isArray(asks) && asks.length >= 1 && asks.length <= 4
     && asks.every(a => a && typeof a.q === "string" && Array.isArray(a.o) && a.o.length <= 6 && a.o.every(o => typeof o === "string")
       && (a.d == null || Array.isArray(a.d) && a.d.length === a.o.length && a.d.every(d => typeof d === "string")));
-  return good ? { reply: { id: reply.id, key: reply.key, repo: reply.repo }, chat: String(alert.chat || ""), asks: asks.map(a => ({ q: a.q, c: String(a.c || ""), o: a.o, d: a.d || null, m: a.m === true })) } : null;
+  return good ? { reply: { id: reply.id, key: reply.key, repo: reply.repo, read: reply.read || null }, chat: String(alert.chat || ""), tag: /^[\w-]{1,12}$/.test(alert.tag || "") ? alert.tag : "", asks: asks.map(a => ({ q: a.q, c: String(a.c || ""), o: a.o, d: a.d || null, m: a.m === true, n: a.n === true })) } : null;
 }
 
 export async function mine() {
